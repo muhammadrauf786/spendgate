@@ -3,6 +3,7 @@ package types_test
 import (
 	"testing"
 
+	sdkmath "cosmossdk.io/math"
 	addresscodec "github.com/cosmos/cosmos-sdk/codec/address"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
@@ -80,6 +81,21 @@ func TestGenesisValidatePolicies(t *testing.T) {
 		e := validEntry(t, 1, 2)
 		e.Policy.DailyCap = sdk.NewInt64Coin("token", 2500)
 		require.ErrorContains(t, gen(e).Validate(), "different denoms")
+	})
+	t.Run("negative spent today", func(t *testing.T) {
+		e := validEntry(t, 1, 2)
+		e.Policy.SpentToday = sdk.Coin{Denom: "stake", Amount: sdkmath.NewInt(-100)}
+		require.ErrorContains(t, gen(e).Validate(), "spent_today")
+	})
+	t.Run("spent today in another denom", func(t *testing.T) {
+		e := validEntry(t, 1, 2)
+		e.Policy.SpentToday = sdk.NewInt64Coin("token", 0)
+		require.ErrorContains(t, gen(e).Validate(), "spent_today")
+	})
+	t.Run("spent today above daily", func(t *testing.T) {
+		e := validEntry(t, 1, 2)
+		e.Policy.SpentToday = sdk.NewInt64Coin("stake", 2501)
+		require.ErrorContains(t, gen(e).Validate(), "spent_today")
 	})
 	t.Run("per-tx above daily", func(t *testing.T) {
 		e := validEntry(t, 1, 2)

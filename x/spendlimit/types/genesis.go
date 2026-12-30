@@ -59,6 +59,12 @@ func (gs GenesisState) Validate() error {
 		if p.PerTxCap.Amount.GT(p.DailyCap.Amount) {
 			return fmt.Errorf("policies[%d]: per_tx_cap %s is above daily_cap %s", i, p.PerTxCap, p.DailyCap)
 		}
+		if !p.SpentToday.IsValid() || p.SpentToday.Denom != p.DailyCap.Denom {
+			return fmt.Errorf("policies[%d]: spent_today must be a non-negative %s coin, got %s", i, p.DailyCap.Denom, p.SpentToday)
+		}
+		if p.SpentToday.Amount.GT(p.DailyCap.Amount) {
+			return fmt.Errorf("policies[%d]: spent_today %s is above daily_cap %s", i, p.SpentToday, p.DailyCap)
+		}
 		for j, a := range p.Allowlist {
 			if _, err := codec.StringToBytes(a); err != nil {
 				return fmt.Errorf("policies[%d]: invalid allowlist[%d] %q: %w", i, j, a, err)
